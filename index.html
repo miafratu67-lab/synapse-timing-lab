@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse Timing Lab</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0c141a;--surface:#142027;--graph:#101a20;--line:#31444e;--grid:#273b44;--ink:#edf7f5;--muted:#b1c3c6;--accent:#80ecc8;--reverse:#f3a68f;--alternate:#aab8fc}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.shell{width:min(1380px,calc(100% - 56px));margin:auto}
+.masthead{min-height:67px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
+a{color:var(--accent);text-underline-offset:4px}
+.masthead a{font-size:.9rem}
+.brand{font-weight:750;text-decoration:none;color:var(--ink)}
+.brand span{color:var(--accent);margin-right:.45rem}
+.intro{padding:48px 0 28px}
+.eyebrow{color:var(--accent);font:650 .82rem/1.5 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(2.45rem,6.7vw,6.3rem);line-height:1;letter-spacing:-.075em;margin:8px 0 14px;font-weight:670}
+.intro p{font-size:clamp(1rem,2vw,1.22rem);color:var(--muted);max-width:67ch;margin:0}
+h2{font-size:1.03rem;line-height:1.4;margin:0 0 7px}
+p{margin:0 0 12px}
+.panel,.metrics>div{border:1px solid var(--line);background:var(--surface);border-radius:11px;min-width:0}
+.workbench{display:grid;grid-template-columns:minmax(230px,285px) minmax(0,1fr);align-items:start;gap:14px}
+.setup{padding:17px}.setup h2{margin-bottom:12px}
+label{font-size:.875rem}
+.preset,.control{display:grid;gap:3px}
+select{width:100%;display:block;margin:2px 0 16px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);color:var(--ink);background:var(--graph);font:inherit}
+.control{margin:0 0 11px}
+.control label{display:flex;justify-content:space-between;gap:7px}
+output,strong{font-family:ui-monospace,monospace;color:var(--accent)}
+input[type=range]{width:100%;margin:3px 0;accent-color:var(--accent)}
+button{background:var(--accent);color:#13241d;border:1px solid transparent;border-radius:6px;padding:7px 11px;font:700 .84rem/1.4 system-ui,sans-serif;cursor:pointer}
+.secondary{background:var(--graph);color:var(--ink);border-color:var(--line)}
+button:hover,select:hover{border-color:var(--accent)}
+a:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.results{min-width:0;display:grid;gap:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.metrics>div{padding:9px 12px}
+.metrics span,.figure-note,.footnote,.legend{color:var(--muted);font-size:.8rem}
+.metrics strong{display:block;font-size:clamp(1rem,2.8vw,1.75rem);line-height:1.28;font-weight:550}
+.figure{margin:0;padding:12px;overflow:hidden}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:2px 7px;flex-wrap:wrap;margin:0 2px 4px}
+.legend{display:flex;align-items:center;gap:6px}.legend i{width:8px;height:8px;border-radius:50%;background:var(--accent)}.legend .reverse{margin-left:5px;background:var(--reverse)}
+canvas{display:block;width:100%;height:222px;background:var(--graph);border-radius:6px}
+#trace{height:255px}
+#heat{cursor:crosshair}
+.analysis{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.footnote{margin:6px 3px 0}
+.heat-note{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px}
+.heat-note div{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--reverse),#202e35,var(--accent))}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:18px;margin:27px 0 40px}
+.method p{color:var(--muted);font-size:.9rem}
+.upload{display:block;margin:14px 0 6px}.upload input{display:block;margin-top:5px;max-width:100%;color:var(--muted)}
+@media(max-width:950px){.shell{width:calc(100% - 30px)}.workbench{grid-template-columns:1fr}.setup #controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}.preset{max-width:330px}.intro{padding-top:32px}}
+@media(max-width:570px){.setup #controls,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis,.method{grid-template-columns:1fr}.method{gap:12px}.masthead a{font-size:.76rem}.control label{font-size:.8rem}}
+</style>
+</head>
+<body>
+<header class="shell masthead"><a href="#top" class="brand"><span aria-hidden="true">⟐</span> Fieldwork Science Labs</a><a href="#model">Model and validation</a></header>
+<main class="shell" id="top">
+  <section class="intro">
+    <div class="eyebrow">Computational neuroscience</div>
+    <h1>Synapse Timing Lab</h1>
+    <p>Change the timing between two spike trains. Watch a model synapse strengthen, weaken or hit its weight limit.</p>
+  </section>
+  <div class="workbench">
+    <aside class="panel setup" aria-label="Experiment controls">
+      <h2>Protocol</h2>
+      <label class="preset">Preset<select id="preset">
+        <option value="classic">Repeated pairs</option><option value="single">Isolated pair</option>
+        <option value="burst">Dense triplet bursts</option><option value="asymmetric">Unequal decay</option>
+        <option value="custom" disabled>Custom</option>
+      </select></label>
+      <div id="controls"></div>
+      <div class="actions"><button id="flip" type="button">Reverse timing</button><button id="reset" type="button" class="secondary">Reset</button></div>
+    </aside>
+    <div class="results">
+      <section class="metrics" aria-label="Experiment results" aria-live="polite">
+        <div><span>Weight change</span><strong id="delta"></strong></div>
+        <div><span>Final weight</span><strong id="weight"></strong></div>
+        <div><span>Reversed change</span><strong id="reverse"></strong></div>
+        <div><span>Updates clipped</span><strong id="clipped"></strong></div>
+      </section>
+      <figure class="panel figure">
+        <figcaption><h2>Synaptic weight over time</h2><span class="legend"><i></i>Current <i class="reverse"></i>Reversed</span></figcaption>
+        <canvas id="trace" role="img" aria-label="Current and reversed synaptic weight over time with a presynaptic and postsynaptic spike raster"></canvas>
+        <div class="footnote">Raster rows show pre- and postsynaptic spikes. Weight is unitless.</div>
+      </figure>
+      <div class="analysis">
+        <figure class="panel figure">
+          <figcaption><h2>Delay response</h2><span class="figure-note">Δ weight vs. lag (ms)</span></figcaption>
+          <canvas id="curve" role="img" aria-label="Final weight change across all tested spike delays"></canvas>
+        </figure>
+        <figure class="panel figure">
+          <figcaption><h2>Timing sensitivity</h2><span class="figure-note">Delay × repetition interval</span></figcaption>
+          <canvas id="heat" role="img" aria-label="Heatmap of weight change by spike delay and repetition interval. All settings are available in Protocol."></canvas>
+          <div class="footnote heat-note"><span>Depression</span><div></div><span>Potentiation</span></div>
+        </figure>
+      </div>
+    </div>
+  </div>
+  <section class="panel method" id="model">
+    <div>
+      <h2>Model and assumptions</h2>
+      <p>Pre- and postsynaptic eligibility traces decay exponentially. Each spike reads the opposite trace, increments its own and clips the updated weight to [0, 1]. Delay is postsynaptic time minus presynaptic time. At equal times the presynaptic event runs first.</p>
+      <p>Each train is prescribed. The model omits membrane dynamics, network feedback and calibration against recordings. <a href="https://github.com/brian-team/brian2">Brian 2 on GitHub</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/9852584/">Bi and Poo, 1998</a></p>
+    </div>
+    <div>
+      <h2>Export and benchmark</h2>
+      <p>Download the event trace or export settings for the Brian 2 reference runner. Import its JSON report to compare final weights to a tolerance of 10<sup>−9</sup>.</p>
+      <div class="actions"><button class="secondary" id="csv" type="button">Event CSV</button><button class="secondary" id="json" type="button">Protocol JSON</button></div>
+      <label class="upload">Import Brian 2 report <input type="file" accept="application/json,.json" id="file"></label>
+      <p id="reference" class="footnote" role="status">No reference results loaded.</p>
+    </div>
+  </section>
+</main>
+<script>'use strict';
+const defaults = Object.freeze({
+  delay: 12, pairs: 14, interval: 90, tauPre: 20, tauPost: 20,
+  gain: 0.04, depression: 1.1, weight: 0.5, burst: 1
+});
+
+const ranges = {
+  delay: [-60, 60, true], pairs: [1, 40, true], interval: [15, 150, true],
+  tauPre: [5, 80], tauPost: [5, 80], gain: [0, 0.12], depression: [0.25, 2],
+  weight: [0, 1], burst: [1, 3, true]
+};
+
+function validate(settings) {
+  for (const [key, [min, max, integer]] of Object.entries(ranges)) {
+    const value = settings[key];
+    if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+      throw new RangeError(`Invalid experiment parameter: ${key}`);
+    }
+  }
+  return settings;
+}
+
+function schedule(settings) {
+  const s = validate(settings);
+  const events = [];
+  for (let pair = 0; pair < s.pairs; pair++) {
+    const anchor = 65 + pair * s.interval;
+    for (let spike = 0; spike < s.burst; spike++) {
+      const time = anchor + spike * 5;
+      events.push({time, kind: 'pre'}, {time: time + s.delay, kind: 'post'});
+    }
+  }
+  return events.sort((a, b) => a.time - b.time || Number(a.kind === 'post') - Number(b.kind === 'post'));
+}
+
+function simulate(settings, detailed = true) {
+  const events = schedule(settings);
+  let weight = settings.weight;
+  let pre = 0;
+  let post = 0;
+  let previousTime = 0;
+  let clipped = 0;
+  const trace = detailed ? [{time: 0, kind: 'start', weight, pre, post, change: 0}] : null;
+  for (const {time, kind} of events) {
+    const elapsed = time - previousTime;
+    pre *= Math.exp(-elapsed / settings.tauPre);
+    post *= Math.exp(-elapsed / settings.tauPost);
+    const change = kind === 'post' ? settings.gain * pre : -settings.gain * settings.depression * post;
+    const next = weight + change;
+    const bounded = Math.min(1, Math.max(0, next));
+    if (next !== bounded) clipped++;
+    if (kind === 'pre') pre++;
+    else post++;
+    trace?.push({time, kind, weight: bounded, pre, post, change: bounded - weight});
+    weight = bounded;
+    previousTime = time;
+  }
+  return {weight, delta: weight - settings.weight, clipped, trace};
+}
+
+function explore(settings) {
+  const delays = Array.from({length: 61}, (_, i) => -60 + i * 2);
+  const intervals = [15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 135, 150];
+  return {
+    delays, intervals,
+    curve: delays.map(delay => simulate({...settings, delay}, false).delta),
+    grid: intervals.map(interval => delays.map(delay => simulate({...settings, delay, interval}, false).delta))
+  };
+}
+
+function benchmark(report, settings) {
+  if (report?.engine !== 'Brian2' || !Array.isArray(report.results) || !report.results.length) {
+    throw Error('Choose a JSON report produced by reference/brian_reference.py.');
+  }
+  const rows = report.results.map(row => {
+    const requested = validate(row.settings ?? {});
+    if (!Number.isFinite(row.finalWeight) || row.finalWeight < 0 || row.finalWeight > 1) {
+      throw Error('A reported reference weight is invalid.');
+    }
+    const browser = simulate(requested, false).weight;
+    return {error: Math.abs(browser - row.finalWeight), requested};
+  });
+  const selected = rows.some(row => Object.keys(defaults).every(key => row.requested[key] === settings[key]));
+  const maxError = rows.reduce((max, row) => Math.max(max, row.error), 0);
+  return {count: rows.length, maxError, passed: maxError <= 1e-9, selected};
+}
+
+
+const find = selector => document.querySelector(selector);
+const formats = (value, digits = 3) => Number(value).toFixed(digits);
+const signed = value => (value < -0.0005 ? '−' : value >= 0.0005 ? '+' : '') + formats(Math.abs(value));
+const presets = {
+  classic: defaults, single: {...defaults,pairs:1},
+  burst: {...defaults,pairs:18,burst:3,interval:20,delay:5,gain:.021},
+  asymmetric: {...defaults, tauPre:38,tauPost:12,delay:-25,interval:40,pairs:24}
+};
+const controls = [
+  ['delay','Post − pre delay',-60,60,1,' ms'], ['pairs','Train repetitions',1,40,1,''],
+  ['interval','Repetition interval',15,150,1,' ms'], ['burst','Spikes per train',1,3,1,''],
+  ['tauPre','Pre-trace decay',5,80,1,' ms'], ['tauPost','Post-trace decay',5,80,1,' ms'],
+  ['gain','Potentiation gain',0,.12,.001,''], ['depression','Depression ratio',.25,2,.01,'×'],
+  ['weight','Initial weight',0,1,.01,'']
+];
+let settings = {...defaults};
+try {
+  const saved = JSON.parse(localStorage.getItem('synapse-lab-v2') ?? 'null');
+  if (saved) {
+    simulate(saved,false);
+    settings = {...defaults,...saved};
+  }
+} catch {}
+let current;
+let reversed;
+let map;
+let sourceReport;
+let runFrame;
+let drawFrame;
+let heatBox;
+
+const inputMap = new Map();
+for (const [key,label,min,max,step,unit] of controls) {
+  const wrapper = Object.assign(document.createElement('div'),{className:'control'});
+  const caption = Object.assign(document.createElement('label'),{htmlFor:key,textContent:label});
+  const output = document.createElement('output');
+  output.setAttribute('for',key);
+  const input = Object.assign(document.createElement('input'),{id:key,type:'range',min,max,step});
+  caption.append(output);
+  wrapper.append(caption,input);
+  find('#controls').append(wrapper);
+  inputMap.set(key,{input,output,unit});
+  input.addEventListener('input',()=>{
+    settings = {...settings,[key]:input.valueAsNumber};
+    output.value = settings[key] + unit;
+    find('#preset').value = 'custom';
+    cancelAnimationFrame(runFrame);
+    runFrame = requestAnimationFrame(update);
+  });
+}
+function set(next) {
+  settings = {...next};
+  for (const [key,{input,output,unit}] of inputMap) {
+    input.value = settings[key];
+    output.value = settings[key] + unit;
+  }
+  find('#preset').value = Object.keys(presets).find(id =>
+    Object.keys(defaults).every(key=>presets[id][key]===settings[key])) ?? 'custom';
+  cancelAnimationFrame(runFrame);
+  update();
+}
+
+const theme = getComputedStyle(document.documentElement);
+const colors = Object.fromEntries(['accent','reverse','alternate','muted','grid','graph','ink'].map(k=>
+  [k,theme.getPropertyValue('--'+k).trim()]));
+
+function axes(id,xMin,xMax,yMin,yMax,{bottom=26,suffix='',xValues,yValues}={}) {
+  const canvas = find(id);
+  const {width,height} = canvas.getBoundingClientRect();
+  const density = Math.max(1, Math.min(2, devicePixelRatio));
+  canvas.width = Math.round(width*density);
+  canvas.height = Math.round(height*density);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(density,density);
+  const left = 43, right = width-17, top = 15, end = height-bottom;
+  const x = v => left+(right-left)*(v-xMin)/(xMax-xMin);
+  const y = v => end-(end-top)*(v-yMin)/(yMax-yMin);
+  const line = (points,color,size=1) => {
+    ctx.beginPath();ctx.strokeStyle = color;ctx.lineWidth=size;
+    points.forEach(([a,b],i)=>i ? ctx.lineTo(a,b) : ctx.moveTo(a,b));ctx.stroke();
+  };
+  ctx.font='11px ui-monospace, monospace';ctx.fillStyle=colors.muted;
+  for(const v of yValues ?? Array.from({length:5},(_,i)=>yMin+(yMax-yMin)*i/4)){
+    line([[left,y(v)],[right,y(v)]],colors.grid);
+    ctx.fillText(String(+v.toFixed(2)),5,y(v)+4);
+  }
+  for(const v of xValues ?? Array.from({length:5},(_,i)=>Math.round(xMin+(xMax-xMin)*i/4))){
+    const label=v+suffix;
+    const tw=ctx.measureText(label).width;
+    ctx.fillText(label,Math.max(2,Math.min(width-tw-2,x(v)-tw/2)),height-7);
+  }
+  return {ctx,width,height,left,right,top,end,x,y,line};
+}
+
+function tracePoints(result,stop,x,y) {
+  const points = [[x(0),y(result.trace[0].weight)]];
+  for (let i=1;i<result.trace.length;i++) {
+    points.push([x(result.trace[i].time),y(result.trace[i-1].weight)],
+      [x(result.trace[i].time),y(result.trace[i].weight)]);
+  }
+  points.push([x(stop),y(result.weight)]);
+  return points;
+}
+
+function draw() {
+  const endTime = Math.max(current.trace.at(-1).time,reversed.trace.at(-1).time)+15;
+  const time = axes('#trace',0,endTime,0,1,{bottom:58,suffix:' ms'});
+  time.line(tracePoints(reversed,endTime,time.x,time.y),colors.reverse,1.6);
+  time.line(tracePoints(current,endTime,time.x,time.y),colors.accent,2);
+  for (const [kind,y,color] of [['pre',time.end+15,colors.accent],['post',time.end+29,colors.alternate]]) {
+    time.ctx.fillStyle=colors.muted;time.ctx.fillText(kind,5,y+3);
+    time.ctx.fillStyle=color;
+    for(const row of current.trace) if(row.kind===kind) time.ctx.fillRect(time.x(row.time)-1,y-4,2,8);
+  }
+  const lag = axes('#curve',-60,60,-1,1,{xValues:[-60,-30,0,30,60]});
+  lag.line([[lag.left,lag.y(0)],[lag.right,lag.y(0)]],colors.muted);
+  lag.line(map.curve.map((number,i)=>[lag.x(map.delays[i]),lag.y(number)]),colors.accent,2);
+  lag.line([[lag.x(settings.delay),lag.top],[lag.x(settings.delay),lag.end]],colors.alternate);
+  lag.ctx.fillStyle=colors.accent;
+  lag.ctx.beginPath();lag.ctx.arc(lag.x(settings.delay),lag.y(current.delta),3.5,0,2*Math.PI);lag.ctx.fill();
+
+  const heat = axes('#heat',-61,61,0,map.intervals.length,{xValues:[-60,-30,0,30,60],yValues:[]});
+  const columnWidth=(heat.right-heat.left)/map.delays.length;
+  const rowHeight=(heat.end-heat.top)/map.intervals.length;
+  heatBox = {left:heat.left,top:heat.top,columnWidth,rowHeight};
+  for(let row=0; row<map.intervals.length; row++) {
+    const y=heat.top+row*rowHeight;
+    if(row%3===0 || row===map.intervals.length-1) {
+      heat.ctx.fillStyle=colors.muted;heat.ctx.fillText(String(map.intervals[row]),7,y+rowHeight*.7);
+    }
+    for(let col=0;col<map.delays.length;col++) {
+      const value=map.grid[row][col];
+      heat.ctx.fillStyle=value<0?'rgba(243,166,143,'+(.07+Math.sqrt(-value)*.86)+')':
+        'rgba(128,236,200,'+(.07+Math.sqrt(value)*.86)+')';
+      if(Math.abs(value)<1e-12) heat.ctx.fillStyle='#203039';
+      heat.ctx.fillRect(heat.left+col*columnWidth,y,columnWidth+.1,rowHeight+.1);
+    }
+  }
+  const selectedRow=map.intervals.indexOf(settings.interval);
+  if(selectedRow!==-1){
+    heat.ctx.strokeStyle=colors.ink;heat.ctx.lineWidth=1;
+    heat.ctx.strokeRect(heat.x(settings.delay)-2,heat.top+selectedRow*rowHeight,4,rowHeight);
+  }
+}
+
+function refreshReference() {
+  const note = find('#reference');
+  if(!sourceReport){note.textContent='No reference results loaded.';return;}
+  try{
+    const r=benchmark(sourceReport,settings);
+    note.textContent=(r.passed?'PASS':'FAIL')+' · '+r.count+' protocols · maximum error '+r.maxError.toExponential(3)
+      +(r.selected?' · current protocol included.':' · current protocol outside the report.');
+  }catch(error){note.textContent=error.message;}
+}
+
+function update() {
+  current=simulate(settings);reversed=simulate({...settings,delay:-settings.delay});
+  map=explore(settings);
+  find('#delta').textContent=signed(current.delta);
+  find('#weight').textContent=formats(current.weight);
+  find('#reverse').textContent=signed(reversed.delta);
+  find('#clipped').textContent=current.clipped+'/'+(current.trace.length-1);
+  try{localStorage.setItem('synapse-lab-v2',JSON.stringify(settings));}catch{}
+  refreshReference();draw();
+}
+function download(name,data,type) {
+  const url=URL.createObjectURL(new Blob([data],{type}));
+  Object.assign(document.createElement('a'),{href:url,download:name}).click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+find('#preset').addEventListener('change',e=>set(presets[e.target.value]));
+find('#flip').addEventListener('click',()=>set({...settings,delay:-settings.delay}));
+find('#reset').addEventListener('click',()=>set(defaults));
+find('#csv').addEventListener('click',()=>{
+  const cols=['time','kind','weight','pre','post','change'];
+  const data=[cols.join(','),...current.trace.map(row=>cols.map(key=>row[key]).join(','))].join('\n');
+  download('synapse-events.csv',data,'text/csv');
+});
+find('#json').addEventListener('click',()=>download('synapse-protocol.json',JSON.stringify([settings],null,2),'application/json'));
+find('#heat').addEventListener('click',e=>{
+  const rect=e.currentTarget.getBoundingClientRect();
+  const col=Math.floor((e.clientX-rect.left-heatBox.left)/heatBox.columnWidth);
+  const row=Math.floor((e.clientY-rect.top-heatBox.top)/heatBox.rowHeight);
+  if(map.delays[col]!==undefined&&map.intervals[row]!==undefined)
+    set({...settings,delay:map.delays[col],interval:map.intervals[row]});
+});
+let uploadId=0;
+find('#file').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];
+  if(!file)return;
+  const id=++uploadId;
+  try{
+    if(file.size>2_000_000)throw Error('The benchmark report must be smaller than 2 MB.');
+    const candidate=JSON.parse(await file.text());
+    if(id!==uploadId)return;
+    benchmark(candidate,settings);
+    sourceReport=candidate;
+    refreshReference();
+  }catch(error){
+    if(id!==uploadId)return;
+    sourceReport=undefined;
+    find('#reference').textContent=error.message;
+  }
+});
+window.addEventListener('resize',()=>{
+  cancelAnimationFrame(drawFrame);drawFrame=requestAnimationFrame(draw);
+});
+set(settings);
+</script>
+</body>
+</html>

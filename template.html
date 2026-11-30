@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse Timing Lab</title>
+<style>/* APP_CSS */</style>
+</head>
+<body>
+<header class="shell masthead"><a href="#top" class="brand"><span aria-hidden="true">⟐</span> Fieldwork Science Labs</a><a href="#model">Model and validation</a></header>
+<main class="shell" id="top">
+  <section class="intro">
+    <div class="eyebrow">Computational neuroscience</div>
+    <h1>Synapse Timing Lab</h1>
+    <p>Change the timing between two spike trains. Watch a model synapse strengthen, weaken or hit its weight limit.</p>
+  </section>
+  <div class="workbench">
+    <aside class="panel setup" aria-label="Experiment controls">
+      <h2>Protocol</h2>
+      <label class="preset">Preset<select id="preset">
+        <option value="classic">Repeated pairs</option><option value="single">Isolated pair</option>
+        <option value="burst">Dense triplet bursts</option><option value="asymmetric">Unequal decay</option>
+        <option value="custom" disabled>Custom</option>
+      </select></label>
+      <div id="controls"></div>
+      <div class="actions"><button id="flip" type="button">Reverse timing</button><button id="reset" type="button" class="secondary">Reset</button></div>
+    </aside>
+    <div class="results">
+      <section class="metrics" aria-label="Experiment results" aria-live="polite">
+        <div><span>Weight change</span><strong id="delta"></strong></div>
+        <div><span>Final weight</span><strong id="weight"></strong></div>
+        <div><span>Reversed change</span><strong id="reverse"></strong></div>
+        <div><span>Updates clipped</span><strong id="clipped"></strong></div>
+      </section>
+      <figure class="panel figure">
+        <figcaption><h2>Synaptic weight over time</h2><span class="legend"><i></i>Current <i class="reverse"></i>Reversed</span></figcaption>
+        <canvas id="trace" role="img" aria-label="Current and reversed synaptic weight over time with a presynaptic and postsynaptic spike raster"></canvas>
+        <div class="footnote">Raster rows show pre- and postsynaptic spikes. Weight is unitless.</div>
+      </figure>
+      <div class="analysis">
+        <figure class="panel figure">
+          <figcaption><h2>Delay response</h2><span class="figure-note">Δ weight vs. lag (ms)</span></figcaption>
+          <canvas id="curve" role="img" aria-label="Final weight change across all tested spike delays"></canvas>
+        </figure>
+        <figure class="panel figure">
+          <figcaption><h2>Timing sensitivity</h2><span class="figure-note">Delay × repetition interval</span></figcaption>
+          <canvas id="heat" role="img" aria-label="Heatmap of weight change by spike delay and repetition interval. All settings are available in Protocol."></canvas>
+          <div class="footnote heat-note"><span>Depression</span><div></div><span>Potentiation</span></div>
+        </figure>
+      </div>
+    </div>
+  </div>
+  <section class="panel method" id="model">
+    <div>
+      <h2>Model and assumptions</h2>
+      <p>Pre- and postsynaptic eligibility traces decay exponentially. Each spike reads the opposite trace, increments its own and clips the updated weight to [0, 1]. Delay is postsynaptic time minus presynaptic time. At equal times the presynaptic event runs first.</p>
+      <p>Each train is prescribed. The model omits membrane dynamics, network feedback and calibration against recordings. <a href="https://github.com/brian-team/brian2">Brian 2 on GitHub</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/9852584/">Bi and Poo, 1998</a></p>
+    </div>
+    <div>
+      <h2>Export and benchmark</h2>
+      <p>Download the event trace or export settings for the Brian 2 reference runner. Import its JSON report to compare final weights to a tolerance of 10<sup>−9</sup>.</p>
+      <div class="actions"><button class="secondary" id="csv" type="button">Event CSV</button><button class="secondary" id="json" type="button">Protocol JSON</button></div>
+      <label class="upload">Import Brian 2 report <input type="file" accept="application/json,.json" id="file"></label>
+      <p id="reference" class="footnote" role="status">No reference results loaded.</p>
+    </div>
+  </section>
+</main>
+<script>/* APP_JS */</script>
+</body>
+</html>
